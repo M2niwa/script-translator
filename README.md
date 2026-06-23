@@ -1,6 +1,6 @@
-# Lilith — 多语言剧本翻译工具
+# Script Translator — AI 多语言剧本翻译表格生成器
 
-基于大语言模型的多语言剧本翻译平台，支持 10+ AI 供应商、7 种目标语言、RAG 角色背景注入、Excel 双语导出。
+基于大语言模型的多语言剧本翻译平台，自动生成双语对照翻译表格。支持 10+ AI 供应商、7 种目标语言、RAG 角色背景注入、Excel 导出。
 
 ## 技术栈
 
@@ -25,7 +25,7 @@
 ## 项目结构
 
 ```
-tool-lilith/
+script-translator/
 ├── launcher.py            # 交互式 EXE 启动器
 ├── launch.py              # 命令行一键启动
 ├── CHANGELOG.md           # 版本更替文档
