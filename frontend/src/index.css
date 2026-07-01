@@ -1,0 +1,14 @@
+/* 翻译表格交替行色 */
+.table-row-even .ant-table-cell {
+  background: #fafafa !important;
+}
+.table-row-odd .ant-table-cell {
+  background: #fff !important;
+}
+
+/* Ant Design Table 蓝色表头 */
+.translation-table .ant-table-thead .ant-table-cell {
+  background: #1677ff !important;
+  color: #fff !important;
+  font-weight: 600;
+}
