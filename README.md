@@ -21,37 +21,52 @@
 - **模板管理** — 保存/加载语言配置方案
 - **重做 & 编辑** — 局部重做、完全重做、单元格直接编辑
 - **交互式启动器** — 双击 EXE 显示菜单：启动服务 / 检查环境 / 配置环境
+- **自动端口检测** — 后端自动查找空闲端口，无需手动配置，避免与其他本地服务冲突
 
 ## 项目结构
 
 ```
 script-translator/
-├── launcher.py            # 交互式 EXE 启动器
-├── launch.py              # 命令行一键启动
-├── CHANGELOG.md           # 版本更替文档
+├── launcher.py                # 交互式 EXE 启动器
+├── launch.py                  # 命令行一键启动（自动端口检测）
+├── CHANGELOG.md               # 版本更替文档
 ├── backend/
-│   ├── main.py            # FastAPI 入口 (全部 API 路由)
-│   ├── config.py          # 语言配置 + 翻译提示词模板
-│   ├── database.py        # SQLite 初始化与操作
-│   ├── models.py          # Pydantic 数据模型
-│   ├── parser.py          # 剧本解析器 (正则)
-│   ├── providers.py       # 10 供应商抽象层 + LLMClient
-│   ├── rag.py             # RAG 角色背景系统
-│   ├── excel_generator.py # Excel/CSV 导出生成器
+│   ├── main.py                # FastAPI 入口 + 自动端口检测
+│   ├── config.py              # 语言配置 + 翻译提示词模板
+│   ├── database.py            # SQLite 初始化与操作
+│   ├── models.py              # Pydantic 数据模型
+│   ├── parser.py              # 剧本解析器 (正则)
+│   ├── providers.py           # 10 供应商抽象层 + LLMClient
+│   ├── rag.py                 # RAG 角色背景系统
+│   ├── excel_generator.py     # Excel/CSV 导出生成器
 │   └── requirements.txt
 └── frontend/
     ├── package.json
-    ├── vite.config.ts
+    ├── vite.config.ts         # Vite 配置（自动读取后端端口）
     └── src/
-        ├── App.tsx                 # 主布局 (侧边导航 + 路由)
-        ├── api/client.ts           # API 请求封装
-        ├── stores/appStore.ts      # Zustand 全局状态
+        ├── App.tsx            # 主布局 (侧边导航 + 路由)
+        ├── main.tsx           # 入口 (ErrorBoundary 包裹)
+        ├── index.css          # 全局样式（表格交替行色）
+        ├── api/
+        │   └── client.ts      # API 请求封装（泛型返回类型 + 响应拦截器）
+        ├── types/
+        │   └── api.ts         # 全局 TypeScript 类型定义
+        ├── stores/
+        │   └── appStore.ts    # Zustand 全局状态
+        ├── hooks/
+        │   └── useSSEStream.ts    # SSE 流解析自定义 hook
+        ├── components/
+        │   └── ErrorBoundary.tsx   # React 18 错误边界
         └── pages/
-            ├── ScriptInput.tsx          # 剧本输入 & 解析预览
-            ├── TranslationWorkspace.tsx # 翻译工作区 + 重做 + 导出
-            ├── ApiConfig.tsx            # API 配置 & 测试连接
-            ├── RAGManager.tsx           # 角色管理 CRUD
-            └── TemplateManager.tsx      # 模板保存/加载/删除
+            ├── ScriptInput.tsx              # 剧本输入 & 解析预览
+            ├── TranslationWorkspace.tsx     # 翻译工作区（编排组件）
+            ├── TranslationToolbar.tsx       # 语言选择 + 进度条
+            ├── TranslationActions.tsx       # 重做 / 导出操作栏
+            ├── TranslationTable.tsx         # 翻译结果表格（Ant Design）
+            ├── TemplateSaveModal.tsx        # 模板保存弹窗
+            ├── ApiConfig.tsx                # API 配置 & 测试连接
+            ├── RAGManager.tsx               # 角色管理 CRUD
+            └── TemplateManager.tsx          # 模板保存/加载/删除
 ```
 
 ## 快速开始
@@ -62,11 +77,21 @@ script-translator/
 - [Node.js](https://nodejs.org/) 18+
 - 至少一个 LLM API Key（推荐 DeepSeek 或 OpenAI）
 
-### 方式一：EXE 启动器（推荐）
+### 方式一：一键启动（推荐）
+
+```bash
+python launch.py
+```
+
+后端会自动检测空闲端口（从 8765 开始），前端通过 `.env` 文件自动匹配。无需手动配置端口。
+
+启动后访问 http://localhost:5173
+
+### 方式二：EXE 启动器
 
 双击 `剧本翻译工具.exe`，选择「配置环境」自动完成初始化，再选「启动服务」。
 
-### 方式二：命令行
+### 方式三：手动启动
 
 ```bash
 # 1. 创建虚拟环境
@@ -78,11 +103,15 @@ conda run -p .venv pip install -r backend/requirements.txt
 # 3. 安装前端依赖
 cd frontend && npm install && cd ..
 
-# 4. 启动
+# 4. 启动（自动端口检测）
 python launch.py
 ```
 
-启动后访问 http://localhost:5173
+### 指定后端端口
+
+```bash
+cd backend && conda run -p ../.venv python main.py --port 9999
+```
 
 ## API 配置
 
@@ -111,6 +140,7 @@ python launch.py
 
 详见 [CHANGELOG.md](./CHANGELOG.md)
 
+- **v2.0.0** — React 18 架构重构（组件拆分、自定义 hook、TypeScript 类型安全、Error Boundary）+ 自动端口检测
 - **v1.3.0** — EXE 交互菜单 + 环境自检/自动配置
 - **v1.2.1** — 角色多别名支持
 - **v1.2.0** — EXE 一键启动器 (PyInstaller)
